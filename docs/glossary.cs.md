@@ -1,0 +1,25 @@
+# Tahák pojmů (k pohovoru)
+
+Jedna věta = co to je. Druhá = proč to mám já.
+
+| Pojem | Co to je | Proč u mě |
+|---|---|---|
+| **Reverzní proxy (Caddy)** | Server, který přijímá všechny webové požadavky a podle domény je posílá na správnou aplikaci. | Jeden veřejný vstup na 80/443 pro všechny weby, automatické HTTPS certifikáty. |
+| **TLS / HTTPS certifikát** | Šifruje spojení prohlížeč–server a dokazuje, že doména patří mně. | Let's Encrypt zdarma, Caddy ho obnovuje sám. |
+| **NAT a port forwarding** | Router má jednu veřejnou IP a podle čísla portu posílá provoz na konkrétní zařízení v síti. | 80/443/2222/herní porty → server. |
+| **DNS A záznam** | Překládá doménu na IPv4 adresu. | Každý web má A záznam na mou veřejnou IP. |
+| **Negativní cache DNS** | Odpověď „neexistuje“ si resolvery pamatují (až hodinu). | Proto nová subdoména chvíli nefungovala. |
+| **SSH klíč** | Pár soukromý/veřejný klíč místo hesla, nedá se uhodnout. | Z internetu se admin přihlásí jen klíčem. |
+| **SFTP** | Přenos souborů šifrovaně přes SSH (náhrada FTP). | Nahrávání webů přes WinSCP. |
+| **chroot** | Uživatel je „zamčený“ v jedné složce a nevidí zbytek systému. | SFTP účty vidí jen svůj web. |
+| **bind mount** | Jedna složka se „zrcadlí“ na jiné místo v systému. | Složka webu se objeví uvnitř chrootu SFTP. |
+| **ufw (firewall)** | Pravidla, který provoz smí na server a ze serveru. | Dovnitř jen potřebné porty, ven se server nedostane do domácí sítě. |
+| **Egress filtering** | Omezení **odchozího** provozu. | Napadený server nezaútočí na moje PC. |
+| **fail2ban** | Čte logy a IP s neúspěšným přihlášením zablokuje ve firewallu. | Ban po 1 pokusu, opakovaně 30 dní. |
+| **systemd služba / timer** | Systém, který spouští a hlídá služby; timer je náhrada cronu. | pm2 po startu, noční zálohy. |
+| **pm2** | Správce Node.js aplikací: spouští je na pozadí, restartuje při pádu. | Každý web pod vlastním uživatelem. |
+| **Princip minimálních oprávnění** | Každý dostane jen práva, která nutně potřebuje. | Web nemá sudo, databáze vidí jen svoji. |
+| **ACL / setgid** | Jemnější práva k souborům; setgid zajistí, že nové soubory patří skupině složky. | Web i SFTP účet můžou upravovat stejné soubory. |
+| **VPN** | Šifrovaný tunel, přes který jsem „jako doma“. | Správa routeru a probuzení serveru zvenku. |
+| **Wake-on-LAN** | Speciální síťový paket zapne vypnutý počítač. | Server zapínám přes router. |
+| **Zálohy s rotací** | Pravidelné kopie, staré se automaticky mažou. | 7 dní zpětně, každá DB zvlášť. |

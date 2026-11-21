@@ -1,0 +1,17 @@
+%% Network diagram (Mermaid). GitHub renders it in Markdown.
+%% draw.io: Arrange > Insert > Advanced > Mermaid, paste this file.
+flowchart LR
+  INET((Internet)) --> R[ASUS router<br/>NAT + port forwarding<br/>OpenVPN server]
+  R -- "TCP 80/443" --> C
+  R -- "TCP 2222 to 22" --> SSH
+  R -- "UDP 16261-16262" --> PZ
+  subgraph S[Ubuntu server 192.168.1.7 - ufw + fail2ban]
+    C[Caddy] --> A1[app1 :3000]
+    C --> A2[app2 :3001]
+    C --> A3[app3 :3002]
+    A1 & A2 & A3 --> DB[(PostgreSQL localhost)]
+    SSH[sshd]
+    PZ[Project Zomboid]
+  end
+  R --- LAN[Home LAN 192.168.1.0/24]
+  S -. "egress to LAN blocked" .-x LAN

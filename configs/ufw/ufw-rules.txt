@@ -1,0 +1,14 @@
+# Output of: sudo ufw status numbered  (sanitized)
+# Default: deny incoming, allow outgoing, deny routed
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] OpenSSH                    ALLOW IN    Anywhere
+[ 2] 80/tcp                     ALLOW IN    Anywhere
+[ 3] 443/tcp                    ALLOW IN    Anywhere
+[ 4] 192.168.1.1 53/udp         ALLOW OUT   Anywhere     (out) # DNS router
+[ 5] 192.168.1.1 53/tcp         ALLOW OUT   Anywhere     (out) # DNS router
+[ 6] 192.168.1.1 67/udp         ALLOW OUT   Anywhere     (out) # DHCP router
+[ 7] 192.168.1.0/24             DENY OUT    Anywhere     (out) # server must not reach home LAN
+[ 8] 16261:16262/udp            ALLOW IN    Anywhere     # Project Zomboid
+[ 9] 3100/tcp                   ALLOW IN    192.168.1.0/24   # internal app, LAN only

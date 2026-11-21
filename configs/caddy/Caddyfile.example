@@ -1,0 +1,27 @@
+# Caddy reverse proxy - automatic HTTPS (Let's Encrypt) for every site block.
+# Real domains replaced with example.com. Apps listen only on localhost ports.
+
+www.app1.example.com {
+	encode zstd gzip
+	reverse_proxy localhost:3001
+}
+
+app1.example.com {
+	redir https://www.app1.example.com{uri} permanent
+}
+
+
+www.example.com {
+	encode zstd gzip
+	reverse_proxy localhost:3002
+}
+
+example.com {
+	redir https://www.example.com{uri} permanent
+}
+
+# test environment of another app on a separate domain
+new.example.net {
+	encode zstd gzip
+	reverse_proxy localhost:3000
+}

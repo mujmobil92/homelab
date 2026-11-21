@@ -1,0 +1,20 @@
+# /etc/fail2ban/jail.d/sshd-strict.local
+# 1 failed SSH login = 7 day ban; repeat offenders (recidive) = 30 days on ALL ports.
+# blocktype=drop: banned hosts get a timeout instead of "connection refused".
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1 192.168.1.0/24
+
+[sshd]
+enabled   = true
+maxretry  = 1
+findtime  = 1d
+bantime   = 7d
+banaction = nftables[blocktype=drop]
+
+[recidive]
+enabled   = true
+logpath   = /var/log/fail2ban.log
+findtime  = 7d
+maxretry  = 2
+bantime   = 30d
+banaction = nftables[type=allports, blocktype=drop]

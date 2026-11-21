@@ -1,0 +1,6 @@
+# /etc/fstab - bind mounts that put each web folder inside its SFTP chroot.
+# The chroot root (/srv/sftp/<user>) must be owned by root, so the writable
+# web folder is mounted one level below as /web.
+/var/www/app1 /srv/sftp/app1-sftp/web none bind 0 0
+/var/www/app2 /srv/sftp/app2-sftp/web none bind 0 0
+/var/www/app3 /srv/sftp/app3-sftp/web none bind 0 0

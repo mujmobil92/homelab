@@ -1,53 +1,38 @@
-# 🏠 My homelab
+# Homelab
 
-🇨🇿 [Česká verze](README.cs.md)
+[Česká verze](README.cs.md)
 
-Hi! This is my home server – an old office PC under my desk that runs my websites and a game server for my friends, 24/7, on a normal home internet connection.
+This is my home server. It's an old HP office PC under my desk running a few websites, two game servers for my friends and a small local AI model. It's on all the time, connected to an ordinary home DSL line.
 
-I built it to really *learn* Linux, networking and security instead of just reading about them. Everything here is something I set up, broke, fixed and wrote down along the way.
+I built it to learn Linux, networking and security on something real instead of only reading about them. Pretty much everything here I got wrong at least once before it worked, and I wrote those mistakes down in [docs/incidents.md](docs/incidents.md). That file taught me more than anything else in this repo.
 
-> Heads-up: passwords, keys, my public IP and real domain names are scrubbed from this repo. How I do that is in [docs/publishing.md](docs/publishing.md).
+There are no passwords, keys, real domain names or my public IP in here. How I clean the configs before committing them is in [docs/publishing.md](docs/publishing.md).
 
----
-
-## 🎯 What I wanted
-
-- Host my own web apps and a game server at home, reachable from anywhere over HTTPS.
-- Keep things separated – if one app gets hacked, it shouldn't be able to touch the others, the system, or the rest of my home network.
-- Make it easy to live with: documented, scripted, backed up and checked.
-
-## 🖥️ The hardware
-
-Nothing fancy – a second-hand office PC is more than enough:
+## Hardware
 
 | | |
 |---|---|
-| Machine | HP ProDesk 400 G7 Microtower |
-| CPU | Intel Core i3-10100 (4 cores / 8 threads) |
-| RAM | 16 GB (2 × 8 GB, dual channel) |
-| Disks | 500 GB HDD for Ubuntu, 256 GB NVMe with Windows (dual boot, Ubuntu by default) |
-| OS | Ubuntu Server 26.04 LTS – no desktop, I manage it all over SSH |
-| Internet | regular home DSL with a static public IPv4 |
+| PC | HP ProDesk 400 G7 Microtower |
+| CPU | Intel Core i3-10100, 4 cores / 8 threads |
+| RAM | 16 GB (2 × 8 GB) |
+| Disks | 500 GB HDD with Ubuntu, 256 GB NVMe with Windows (dual boot) |
+| OS | Ubuntu Server 26.04 LTS, no desktop, managed over SSH |
+| Internet | home DSL with a static public IPv4 |
 
-## 🧩 What runs on it
+It's not fast, but it doesn't need to be. The slowest part is the HDD, you notice it when the Zomboid server loads its world.
 
-| What | How | Who can reach it |
-|---|---|---|
-| **Caddy** | the "front door" for all websites – gets HTTPS certificates by itself and sends each domain to the right app | everyone (80/443) |
-| **Web app 1** | community site for my gaming group – Node.js, PostgreSQL, Discord bot (currently on a test domain) | everyone, via Caddy |
-| **Web app 2** | music & radio site – Node.js with 5 PostgreSQL databases | everyone, via Caddy |
-| **Web app 3** | my personal website – Node.js | everyone, via Caddy |
-| **Project Zomboid** | dedicated game server for friends – started on demand from web app 2, never at boot | players (UDP 16261–16262) |
-| **Terraria** | second game server, also on demand from the web | players (TCP 7777) |
-| **Ollama** | small local AI model (CPU only) that narrates a text RPG in web app 2 | only the server itself |
-| **PostgreSQL 18** | every app has its own database user | only the server itself |
-| **pm2** | keeps the apps running and starts them after a reboot | – |
-| **SFTP** | so I (or a friend) can upload files – locked to one folder | via SSH |
-| **SSH + VPN + Wake-on-LAN** | so I can manage it, or even switch it on, when I'm away | keys only |
+## What runs on it
 
-More about each service: [docs/services/](docs/services/)
+- **Caddy** sits in front of all the websites. It gets the HTTPS certificates by itself and sends each domain to the right app.
+- **Three Node.js web apps:** a site for our gaming group with a Discord bot, a site for friends with a radio, mini-games and a text RPG, and my personal website. Each one runs under its own Linux user with its own PostgreSQL database and its own pm2.
+- **Project Zomboid and Terraria.** They don't run all the time. Friends start them from the website and they shut down on their own after 10 minutes with nobody online.
+- **Ollama** with a small model (gemma3 4B) that narrates the text RPG. It runs on the CPU only and nothing outside the server can talk to it.
+- **SFTP** so friends can upload files for their site. Each upload account is locked into one folder.
+- **SSH, VPN and Wake-on-LAN** so I can manage the server, or switch it on, when I'm not at home.
 
-## 🌐 How it's wired
+Details for each service are in [docs/services/](docs/services/).
+
+## How it's connected
 
 ```mermaid
 flowchart LR
@@ -70,83 +55,53 @@ flowchart LR
   S -. "server can't reach my home devices" .-x LAN
 ```
 
-The router only lets in what the server actually needs:
+The router forwards only 80 and 443 for the websites, 2222 for SSH (moved off 22 to cut down the bot noise) and the two game ports. The apps, the database and Ollama listen only on `127.0.0.1`, so the only way in from outside is through Caddy. More in [docs/network.md](docs/network.md).
 
-| Port | What for |
+## Security
+
+I didn't want a single setting to be the only thing between the internet and my data, so there are several layers:
+
+- Every app has its own Linux user without sudo and its own database account. Only my admin account has sudo, and root is locked.
+- SSH from the internet only accepts keys. No passwords, no root, and only users on an allow list.
+- fail2ban bans an IP after one failed login, for a week. If it comes back, it gets a month on all ports. It has banned over 500 addresses so far.
+- The firewall lets in only the ports above. It also stops the server from connecting to anything else in my home network, so even a hacked app couldn't get to my PC. That's the rule I'm happiest with.
+- The website can start the game servers, but only through two small scripts that switch straight to the game's own user.
+- Secrets live only in `.env` files that the app itself can read. Database passwords are random strings I've never actually seen.
+- Now and then I do a full audit: who has keys, which ports are open, what's running and why. The last one found a forgotten SSH key, a 6.9 GB log file and a sudo rule that was more dangerous than it looked.
+
+More in [docs/security.md](docs/security.md).
+
+## My scripts
+
+| Script | What it does |
 |---|---|
-| TCP 80, 443 | websites |
-| TCP 2222 → 22 | SSH / SFTP (not on the default port, cuts down the bot noise) |
-| UDP 16261–16262 | Project Zomboid |
-| TCP 7777 | Terraria |
-| UDP (VPN) | VPN into my home network, handled by the router |
-
-The full story: [docs/network.md](docs/network.md)
-
-## 🔒 How I keep it safe
-
-I tried to stack several layers, so that if one fails, the next one still holds:
-
-- **Every app runs as its own user**, without admin rights and with its own database account. Only my admin account can use `sudo`, and `root` is locked.
-- **SSH from the internet works only with a key.** No passwords, no root login, only listed users allowed.
-- **fail2ban** bans anyone who fails to log in even once – for a week. Do it again and it's a month on every port. It caught 500+ bots in the first few weeks. 🤖
-- **Firewall (ufw)** only opens the ports above. And one thing I'm a bit proud of: **the server isn't allowed to connect to the rest of my home network**, so even a hacked app couldn't go after my PC.
-- **Upload accounts are jailed** (chroot) – they see only their one app folder, nothing else.
-- **Secrets** live only in `.env` files that just the app can read. Database passwords are long random strings I never even see.
-- **HTTPS everywhere**, certificates renew themselves, the database listens only locally.
-- I **removed everything I didn't need** – desktop, printing, Bluetooth, old web servers, tunnels.
-
-Details: [docs/security.md](docs/security.md)
-
-## 🛠️ My little helper scripts
-
-| Script | What it does for me |
-|---|---|
-| [check-server.sh](scripts/check-server.sh) | one command that checks basically everything and tells me OK / warning / error |
-| [audit-server.sh](scripts/audit-server.sh) | read-only inventory of *everything* – users, keys, ports, services, pm2, databases, cron – for a periodic review |
-| [backup-server.sh](scripts/backup-server.sh) | backs up all databases, websites, game worlds and configs every night, keeps 7 days |
-| [new-acc.sh](scripts/new-acc.sh) | sets up a new website in one go – users, folders, permissions, SFTP, database, Node.js, autostart |
+| [check-server.sh](scripts/check-server.sh) | quick health check, prints OK / warning / error for about 60 things |
+| [audit-server.sh](scripts/audit-server.sh) | full read-only inventory of the server for the audit |
+| [backup-server.sh](scripts/backup-server.sh) | nightly backup of databases, websites, game worlds and configs, keeps 7 days |
+| [new-acc.sh](scripts/new-acc.sh) | sets up a new website: users, folders, permissions, SFTP, database, Node.js, autostart |
 | [delete-acc.sh](scripts/delete-acc.sh) | removes all of that again |
-| [update-server.sh](scripts/update-server.sh) | backup → update → clean up → health check |
-| [collect-configs.sh](scripts/collect-configs.sh) & [check-secrets.sh](scripts/check-secrets.sh) | copy configs into this repo with secrets removed, then double-check before I commit |
+| [update-server.sh](scripts/update-server.sh) | backup, update, clean up, health check |
+| [collect-configs.sh](scripts/collect-configs.sh), [check-secrets.sh](scripts/check-secrets.sh) | copy configs into this repo without secrets and check again before a commit |
 
-## 💥 Things that went wrong (and what I learned)
+## Things I broke
 
-Honestly, this is the part I learned the most from. Some highlights:
+A few of the ones I learned the most from:
 
 | What happened | Why | What I do now |
 |---|---|---|
-| After a reboot one website was just gone | I started the app but never ran `pm2 save` | save after every change, and the health check watches it |
-| An app restarted **7 000+ times** | it was set to production mode with settings missing, so it kept crashing | fixed the config, limited restarts in pm2 |
-| Upload account suddenly saw an empty folder | I renamed the app folder, but the mount in `/etc/fstab` still pointed to the old path | fixed the mount; after any rename I search for the old path |
-| A brand-new subdomain didn't work for an hour | DNS remembered "this doesn't exist" from before I created it | check the registrar's name server first, then test |
-| fail2ban stopped running | I accidentally duplicated a section in its config | always run `fail2ban-client -t` before restarting |
-| I leaked a bot token | I copied a piece of a config file without checking it | changed the token right away, and wrote the scripts that clean configs |
-| The network was 10× slower than it should be | a damaged cable | the health check now shows link speed |
-| 400+ login attempts a day, nobody banned | bots were slow and kept switching IPs | much stricter fail2ban |
-| A single log file grew to **6.9 GB** | the crash loop above wrote to a log of an old app name that nothing ever cleaned | deleted it, `pm2-logrotate` on every account |
-| My website could run a script **as root** | a sudo rule allowed a helper script that ran a program the game user could replace | rule narrowed to one safe wrapper; found it during a full audit |
-| Removing desktop leftovers would have taken the **network** with it | NetworkManager depends on a Bluetooth library on my removal list | dry runs first, every time – the dry run caught it |
+| After a reboot a website was just gone | I started the app but never ran `pm2 save` | save after every change, the health check watches it |
+| An app restarted over 7 000 times | production mode with half the settings missing | fixed the config, limited restarts |
+| An upload account suddenly saw an empty folder | I renamed the app folder and forgot the mount in `/etc/fstab` | after any rename I grep for the old path |
+| A new subdomain didn't work for an hour | DNS cached "doesn't exist" from before I created it | check the registrar's name server first |
+| fail2ban stopped | I pasted the same config section twice | `fail2ban-client -t` before every restart |
+| I leaked a bot token | copied a piece of config without checking it | rotated the token, wrote the cleaning scripts |
+| 400+ login attempts a day and nobody banned | slow bots rotating IPs | much stricter fail2ban |
+| One log file grew to 6.9 GB | it belonged to an old app name, so nothing cleaned it | deleted it, log rotation on every account |
+| The website could run a script as root | a sudo rule allowed a script that ran a program the game user could replace | narrowed the rule, found it during the audit |
+| Removing leftover desktop packages would have taken the network with it | NetworkManager depends on a Bluetooth library that was on the list | always a dry run first, and I read the list |
 
-All the details: [docs/incidents.md](docs/incidents.md)
+All of them in detail: [docs/incidents.md](docs/incidents.md)
 
-## 📚 What I learned
+## What's next
 
-- **Linux:** systemd services and timers, users and groups, permissions and ACLs, mounts, package management.
-- **Networking:** NAT and port forwarding, DNS (and its caching surprises), TLS certificates, VPN, Wake-on-LAN, IPv4 vs. IPv6.
-- **Security:** hardening SSH, firewall rules in *both* directions, fail2ban, least privilege, handling secrets.
-- **Running things for real:** backups, health checks, troubleshooting from logs, and writing it all down.
-
-## 🗂️ What's in this repo
-
-```
-docs/        how everything works, incidents, glossary
-configs/     cleaned-up config files from the server
-scripts/     my admin scripts
-diagrams/    network diagram (Mermaid, opens in draw.io too)
-```
-
-## 🚀 What's next
-
-Monitoring with alerts, off-site backups and a few more ideas – see the [roadmap](docs/roadmap.md).
-
-Thanks for stopping by! 👋
+An off-site copy of the backups, monitoring that messages me when something goes down, and a new network cable, because the current one only does 100 Mb/s. The full list is in the [roadmap](docs/roadmap.md).

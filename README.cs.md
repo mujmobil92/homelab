@@ -1,117 +1,107 @@
-# 🏠 Můj homelab
+# Homelab
 
-🇬🇧 [English version](README.md)
+[English version](README.md)
 
-Ahoj! Tohle je můj domácí server: starý kancelářský počítač pod stolem, na kterém nonstop běží moje weby a herní server pro kamarády. Připojený je přes úplně normální domácí internet.
+Tohle je můj domácí server. Je to starý kancelářský počítač od HP, který stojí pod stolem a běží na něm pár webů, dva herní servery pro kamarády a malý lokální AI model. Je zapnutý pořád a připojený přes obyčejné domácí DSL.
 
-Postavil jsem ho, abych se Linux, sítě a zabezpečení opravdu naučil, ne o nich jen četl. Všechno, co tu najdeš, jsem sám nastavil, několikrát rozbil, opravil a zapsal.
+Postavil jsem ho, abych se Linux, sítě a zabezpečení naučil na něčem skutečném, a ne jen z návodů. Skoro všechno tady jsem aspoň jednou udělal špatně, než to začalo fungovat. Ty chyby mám sepsané v [docs/incidents.md](docs/incidents.md) a naučily mě víc než cokoli jiného v tomhle repu.
 
-> Hesla, klíče, moje veřejná IP a skutečné domény tu nenajdeš, z repa jsou vyčištěné. Jak to dělám, je v [docs/publishing.md](docs/publishing.md).
+Hesla, klíče, skutečné domény ani moji veřejnou IP tu nenajdeš. Jak konfigurace před commitem čistím, je popsané v [docs/publishing.md](docs/publishing.md).
 
----
-
-## 🎯 Co jsem chtěl
-
-- Mít doma vlastní weby a herní server, dostupné odkudkoli přes HTTPS.
-- Mít všechno od sebe oddělené. Když někdo hackne jednu aplikaci, nesmí se dostat k ostatním, k systému ani k dalším zařízením doma.
-- Aby se o to dalo snadno starat: zdokumentované, skriptované, zálohované a zkontrolované.
-
-## 🖥️ Hardware
-
-Nic extra, starší kancelářské PC úplně stačí:
+## Hardware
 
 | | |
 |---|---|
-| Počítač | HP ProDesk 400 G7 Microtower |
-| CPU | Intel Core i3-10100 (4 jádra / 8 vláken) |
-| RAM | 16 GB (2 × 8 GB, dual channel) |
-| Disky | 500 GB HDD pro Ubuntu, 256 GB NVMe s Windows (dual boot, výchozí Ubuntu) |
-| Systém | Ubuntu Server 26.04 LTS, bez grafiky, všechno spravuju přes SSH |
-| Internet | běžné domácí DSL se statickou veřejnou IPv4 |
+| PC | HP ProDesk 400 G7 Microtower |
+| CPU | Intel Core i3-10100, 4 jádra / 8 vláken |
+| RAM | 16 GB (2 × 8 GB) |
+| Disky | 500 GB HDD s Ubuntu, 256 GB NVMe s Windows (dual boot) |
+| Systém | Ubuntu Server 26.04 LTS, bez grafiky, správa přes SSH |
+| Internet | domácí DSL se statickou veřejnou IPv4 |
 
-## 🧩 Co na něm běží
+Žádné dělo to není, ale na tohle stačí. Nejpomalejší je HDD, to poznáš, když Zomboid načítá svět.
 
-| Co | Jak | Kdo se tam dostane |
-|---|---|---|
-| **Caddy** | „vstupní dveře“ pro všechny weby: sám si zařídí HTTPS certifikáty a každou doménu pošle na správnou aplikaci | kdokoli (80/443) |
-| **Web 1** | komunitní web pro naši herní partu: Node.js, PostgreSQL, Discord bot (zatím na testovací doméně) | kdokoli, přes Caddy |
-| **Web 2** | hudební a rádio web: Node.js s 5 databázemi PostgreSQL | kdokoli, přes Caddy |
-| **Web 3** | můj osobní web: Node.js | kdokoli, přes Caddy |
-| **Project Zomboid** | herní server pro kamarády, zapíná se na požádání z webu 2, nikdy sám po startu | hráči (UDP 16261–16262) |
-| **Terraria** | druhý herní server, taky na požádání z webu | hráči (TCP 7777) |
-| **Ollama** | malý lokální AI model (jen na procesoru), který vypráví textové RPG na webu 2 | jen server sám |
-| **PostgreSQL 18** | každá aplikace má vlastního databázového uživatele | jen server sám |
-| **pm2** | drží aplikace v chodu a po restartu je znovu spustí | – |
-| **SFTP** | abych já (nebo kamarád) mohl nahrávat soubory, zamčené do jedné složky | přes SSH |
-| **SSH + VPN + Wake-on-LAN** | abych server spravoval, nebo ho i zapnul, když nejsem doma | jen s klíčem |
+## Co na něm běží
 
-Víc o každé službě: [docs/services/](docs/services/) · Schéma sítě: [docs/network.md](docs/network.md)
+- **Caddy** stojí před všemi weby. Sám si vyřídí HTTPS certifikáty a každou doménu pošle na správnou aplikaci.
+- **Tři weby v Node.js:** stránky naší herní party s Discord botem, web pro kamarády s rádiem, minihrami a textovým RPG a můj osobní web. Každý běží pod vlastním uživatelem a má vlastní databázi v PostgreSQL a vlastní pm2.
+- **Project Zomboid a Terraria.** Neběží pořád. Kamarádi si je zapnou na webu a když tam 10 minut nikdo není, samy se vypnou.
+- **Ollama** s malým modelem (gemma3 4B), který vypráví to textové RPG. Jede jen na procesoru a zvenku se k němu nikdo nedostane.
+- **SFTP**, aby kamarádi mohli nahrávat soubory na svůj web. Každý účet vidí jen svoji jednu složku.
+- **SSH, VPN a Wake-on-LAN**, abych server mohl spravovat, nebo ho i zapnout, když nejsem doma.
 
-## 🔒 Jak ho chráním
+Podrobnosti ke každé službě jsou v [docs/services/](docs/services/).
 
-Snažil jsem se poskládat víc vrstev, aby při selhání jedné držela další:
+## Jak je to zapojené
 
-- **Každá aplikace běží pod vlastním uživatelem**, bez administrátorských práv a s vlastním účtem do databáze. `sudo` má jen můj admin účet, `root` je zamčený.
-- **SSH z internetu jen s klíčem.** Žádná hesla, žádný root, jen povolení uživatelé.
-- **fail2ban** zablokuje každého, kdo se jen jednou netrefí do přihlášení, a to na týden. Když to zkusí znovu, dostane měsíc na všech portech. Za první týdny zachytil přes 500 robotů. 🤖
-- **Firewall (ufw)** pouští jen potřebné porty. A jedna věc, na kterou jsem trochu hrdý: **server se nesmí připojit do mojí domácí sítě**, takže ani hacknutá aplikace by se nedostala k mému PC.
-- **Účty na nahrávání jsou zamčené** (chroot), vidí jen svoji jednu složku a nic víc.
-- **Hesla a klíče** jsou jen v `.env` souborech, které může číst jen daná aplikace. Hesla do databází jsou dlouhé náhodné řetězce, které ani nevidím.
-- **HTTPS všude**, certifikáty se obnovují samy, databáze poslouchá jen lokálně.
-- **Vyhodil jsem všechno, co nepotřebuju:** grafické prostředí, tiskárny, Bluetooth, staré webové servery, tunely.
+```mermaid
+flowchart LR
+  INET((Internet)) --> R[Domácí DSL router<br/>přesměrování portů + VPN]
+  R -- "TCP 80/443" --> C
+  R -- "TCP 2222 → 22" --> SSH
+  R -- "UDP 16261-16262" --> PZ
+  R -- "TCP 7777" --> TR
+  subgraph S[Ubuntu server – ufw + fail2ban]
+    C[Caddy] --> A1[app1 :3000]
+    C --> A2[app2 :3001]
+    C --> A3[app3 :3002]
+    A1 & A2 & A3 --> DB[(PostgreSQL<br/>localhost)]
+    SSH[sshd]
+    PZ[Project Zomboid]
+    TR[Terraria]
+    OL[Ollama AI<br/>localhost] -.- A2
+  end
+  R --- LAN[Domácí síť]
+  S -. "server se k mým zařízením nedostane" .-x LAN
+```
 
-Podrobnosti: [docs/security.md](docs/security.md)
+Router pouští dovnitř jen 80 a 443 pro weby, 2222 pro SSH (přesunuté z 22, aby bylo méně robotů) a porty pro obě hry. Aplikace, databáze i Ollama poslouchají jen na `127.0.0.1`, takže zvenku se dá dostat jedině přes Caddy. Víc v [docs/network.md](docs/network.md).
 
-## 🛠️ Moje pomocné skripty
+## Zabezpečení
 
-| Skript | Co za mě udělá |
+Nechtěl jsem, aby mezi internetem a mými daty stálo jen jedno nastavení, takže je tam víc vrstev:
+
+- Každý web má vlastního linuxového uživatele bez sudo a vlastní účet do databáze. Sudo má jen můj admin účet a root je zamčený.
+- SSH z internetu bere jen klíče. Žádná hesla, žádný root a jen uživatelé ze seznamu.
+- fail2ban zablokuje IP po jednom špatném přihlášení, a to na týden. Když to zkusí znovu, dostane měsíc na všech portech. Zatím zablokoval přes 500 adres.
+- Firewall pouští dovnitř jen porty výše. Navíc serveru zakazuje připojit se k čemukoli jinému v mé domácí síti, takže ani hacknutý web by se nedostal k mému PC. Na tohle pravidlo jsem nejvíc pyšný.
+- Web umí zapnout herní servery, ale jen přes dva malé skripty, které se hned přepnou na vlastního uživatele hry.
+- Hesla a klíče jsou jen v `.env` souborech, které čte jen daná aplikace. Hesla do databází jsou náhodné řetězce, které jsem nikdy ani neviděl.
+- Občas udělám celý audit: kdo má klíče, které porty jsou otevřené, co běží a proč. Poslední našel zapomenutý SSH klíč, 6,9GB log a pravidlo v sudo, které bylo nebezpečnější, než vypadalo.
+
+Víc v [docs/security.md](docs/security.md).
+
+## Moje skripty
+
+| Skript | Co dělá |
 |---|---|
-| [check-server.sh](scripts/check-server.sh) | jedním příkazem zkontroluje skoro všechno a řekne OK / pozor / chyba |
-| [audit-server.sh](scripts/audit-server.sh) | jen čte a sepíše *úplně všechno*: účty, klíče, porty, služby, pm2, databáze, cron, na pravidelnou revizi |
-| [backup-server.sh](scripts/backup-server.sh) | každou noc zazálohuje databáze, weby, herní světy i konfiguraci, drží 7 dní |
-| [new-acc.sh](scripts/new-acc.sh) | založí nový web naráz: uživatele, složky, práva, SFTP, databázi, Node.js, autostart |
+| [check-server.sh](scripts/check-server.sh) | rychlá kontrola, u zhruba 60 věcí řekne OK / pozor / chyba |
+| [audit-server.sh](scripts/audit-server.sh) | jen čte a sepíše celý server, podklad pro audit |
+| [backup-server.sh](scripts/backup-server.sh) | každou noc zazálohuje databáze, weby, herní světy a konfiguraci, drží 7 dní |
+| [new-acc.sh](scripts/new-acc.sh) | založí nový web: uživatele, složky, práva, SFTP, databázi, Node.js, autostart |
 | [delete-acc.sh](scripts/delete-acc.sh) | a zase to celé smaže |
-| [update-server.sh](scripts/update-server.sh) | záloha → aktualizace → úklid → kontrola |
-| [collect-configs.sh](scripts/collect-configs.sh) a [check-secrets.sh](scripts/check-secrets.sh) | zkopírují konfiguraci sem do repa bez citlivých údajů a před commitem to ještě jednou ověří |
+| [update-server.sh](scripts/update-server.sh) | záloha, aktualizace, úklid, kontrola |
+| [collect-configs.sh](scripts/collect-configs.sh), [check-secrets.sh](scripts/check-secrets.sh) | zkopírují konfiguraci do repa bez citlivých údajů a před commitem to ještě zkontrolují |
 
-## 💥 Co se pokazilo (a co jsem se z toho naučil)
+## Co jsem rozbil
 
-Upřímně, z tohohle jsem se naučil nejvíc. Pár příkladů:
+Pár případů, ze kterých jsem se naučil nejvíc:
 
 | Co se stalo | Proč | Co dělám teď |
 |---|---|---|
-| Po restartu jeden web prostě zmizel | aplikaci jsem spustil, ale neuložil (`pm2 save`) | ukládám po každé změně a hlídá to kontrolní skript |
-| Aplikace se restartovala **7 000×** | běžela v produkčním režimu bez potřebného nastavení, takže pořád padala | opravená konfigurace, omezený počet restartů |
-| Účet na nahrávání najednou viděl prázdnou složku | přejmenoval jsem složku webu, ale `/etc/fstab` pořád ukazoval na starou cestu | opravené připojení, po každém přejmenování hledám starou cestu |
-| Nová subdoména hodinu nefungovala | DNS si pamatovalo „tohle neexistuje“ z doby, než jsem ji vytvořil | nejdřív ověřit u DNS serveru registrátora, až pak zkoušet |
-| Přestal běžet fail2ban | omylem jsem v konfiguraci zdvojil sekci | před restartem vždy `fail2ban-client -t` |
-| Unikl mi token bota | zkopíroval jsem kus konfigurace bez kontroly | token hned vyměněn, a vznikly skripty na čištění konfigurace |
-| Síť byla 10× pomalejší, než měla | poškozený kabel | kontrolní skript teď ukazuje rychlost linky |
-| 400+ pokusů o přihlášení denně a nikdo zablokovaný | roboti byli pomalí a střídali IP adresy | mnohem přísnější fail2ban |
-| Jeden log narostl na **6,9 GB** | ten nekonečný restart zapisoval do logu starého názvu aplikace a nikdo ho nemazal | smazán, `pm2-logrotate` na všech účtech |
-| Můj web mohl spustit skript **jako root** | pravidlo v sudo povolovalo skript, který spouštěl program, jejž mohl herní uživatel podstrčit | pravidlo zúžené na jeden bezpečný skript; našel jsem to při auditu |
-| Úklid zbytků desktopu by vzal i **síť** | NetworkManager závisí na knihovně pro Bluetooth, která byla v seznamu | vždycky nejdřív nanečisto, simulace to zachytila |
+| Po restartu jeden web prostě zmizel | spustil jsem ho, ale neuložil (`pm2 save`) | ukládám po každé změně a hlídá to kontrolní skript |
+| Aplikace se restartovala přes 7 000× | produkční režim, ve kterém chyběla polovina nastavení | opravená konfigurace, omezený počet restartů |
+| Účet na nahrávání najednou viděl prázdnou složku | přejmenoval jsem složku webu a zapomněl na `/etc/fstab` | po každém přejmenování hledám starou cestu |
+| Nová subdoména hodinu nefungovala | DNS si pamatovalo „neexistuje“ z doby, než jsem ji založil | nejdřív ověřím u DNS serveru registrátora |
+| fail2ban přestal běžet | vložil jsem stejnou sekci konfigurace dvakrát | před každým restartem `fail2ban-client -t` |
+| Unikl mi token bota | zkopíroval jsem kus konfigurace bez kontroly | token vyměněn, vznikly skripty na čištění |
+| 400+ pokusů o přihlášení denně a nikdo zablokovaný | pomalí roboti, kteří střídali IP | mnohem přísnější fail2ban |
+| Jeden log narostl na 6,9 GB | patřil starému názvu aplikace, takže ho nic nemazalo | smazán, rotace logů na všech účtech |
+| Web mohl spustit skript jako root | pravidlo v sudo povolovalo skript, který spouštěl program, jejž mohl herní uživatel podstrčit | pravidlo zúžené, našel jsem to při auditu |
+| Úklid zbytků desktopu by odinstaloval i síť | NetworkManager závisí na knihovně pro Bluetooth, která byla v seznamu | vždycky nejdřív nanečisto a seznam si přečtu |
 
-Všechny detaily: [docs/incidents.md](docs/incidents.md)
+Všechno podrobně: [docs/incidents.md](docs/incidents.md)
 
-## 📚 Co jsem se naučil
+## Co dál
 
-- **Linux:** systemd služby a časovače, uživatelé a skupiny, práva a ACL, připojování složek, správa balíčků.
-- **Sítě:** NAT a přesměrování portů, DNS (a jeho překvapení s cache), TLS certifikáty, VPN, Wake-on-LAN, IPv4 vs. IPv6.
-- **Zabezpečení:** zabezpečení SSH, pravidla firewallu *oběma* směry, fail2ban, minimální oprávnění, práce s hesly a tokeny.
-- **Provoz naostro:** zálohy, kontroly stavu, hledání chyb v logách a zapisování všeho, co dělám.
-
-## 🗂️ Co je v repu
-
-```
-docs/        jak všechno funguje, incidenty, slovníček pojmů
-configs/     vyčištěné konfigurační soubory ze serveru
-scripts/     moje správcovské skripty
-diagrams/    schéma sítě (Mermaid, jde otevřít i v draw.io)
-```
-
-## 🚀 Co dál
-
-Monitoring s upozorněními, zálohy mimo server a pár dalších nápadů: [roadmap](docs/roadmap.md).
-
-Díky, že ses zastavil! 👋
+Kopie záloh mimo server, monitoring, který mi napíše, když něco spadne, a nový síťový kabel, protože ten současný jede jen na 100 Mb/s. Celý seznam je v [roadmapě](docs/roadmap.md).

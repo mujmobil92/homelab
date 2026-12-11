@@ -1,7 +1,7 @@
 # VPN and Wake-on-LAN
 
 **OpenVPN (on the router)**
-- Runs on the ASUS router, not on the server → works even when the server is off.
+- Runs on the DSL router, not on the server → works even when the server is off.
 - Mode "local network only": only LAN traffic goes through the tunnel.
 - 2048-bit keys, non-default port, separate VPN user (not the router admin).
 - Client: OpenVPN Connect with the exported `.ovpn` profile (never committed).

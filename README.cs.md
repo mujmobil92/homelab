@@ -24,7 +24,7 @@ Nic extra, starší kancelářské PC úplně stačí:
 |---|---|
 | Počítač | HP ProDesk 400 G7 Microtower |
 | CPU | Intel Core i3-10100 (4 jádra / 8 vláken) |
-| RAM | 8 GB |
+| RAM | 16 GB (2 × 8 GB, dual channel) |
 | Disky | 500 GB HDD pro Ubuntu, 256 GB NVMe s Windows (dual boot, výchozí Ubuntu) |
 | Systém | Ubuntu Server 26.04 LTS, bez grafiky, všechno spravuju přes SSH |
 | Internet | běžné domácí DSL se statickou veřejnou IPv4 |
@@ -37,8 +37,9 @@ Nic extra, starší kancelářské PC úplně stačí:
 | **Web 1** | komunitní web pro naši herní partu: Node.js, PostgreSQL, Discord bot (zatím na testovací doméně) | kdokoli, přes Caddy |
 | **Web 2** | hudební a rádio web: Node.js s 5 databázemi PostgreSQL | kdokoli, přes Caddy |
 | **Web 3** | můj osobní web: Node.js | kdokoli, přes Caddy |
-| **Můj vlastní CMS** | testovací verze redakčního systému, který si stavím | jen moje domácí síť |
-| **Project Zomboid** | herní server pro kamarády | hráči (UDP 16261–16262) |
+| **Project Zomboid** | herní server pro kamarády, zapíná se na požádání z webu 2, nikdy sám po startu | hráči (UDP 16261–16262) |
+| **Terraria** | druhý herní server, taky na požádání z webu | hráči (TCP 7777) |
+| **Ollama** | malý lokální AI model (jen na procesoru), který vypráví textové RPG na webu 2 | jen server sám |
 | **PostgreSQL 18** | každá aplikace má vlastního databázového uživatele | jen server sám |
 | **pm2** | drží aplikace v chodu a po restartu je znovu spustí | – |
 | **SFTP** | abych já (nebo kamarád) mohl nahrávat soubory, zamčené do jedné složky | přes SSH |
@@ -66,7 +67,8 @@ Podrobnosti: [docs/security.md](docs/security.md)
 | Skript | Co za mě udělá |
 |---|---|
 | [check-server.sh](scripts/check-server.sh) | jedním příkazem zkontroluje skoro všechno a řekne OK / pozor / chyba |
-| [backup-server.sh](scripts/backup-server.sh) | každou noc zazálohuje databáze, weby i konfiguraci, drží 7 dní |
+| [audit-server.sh](scripts/audit-server.sh) | jen čte a sepíše *úplně všechno*: účty, klíče, porty, služby, pm2, databáze, cron, na pravidelnou revizi |
+| [backup-server.sh](scripts/backup-server.sh) | každou noc zazálohuje databáze, weby, herní světy i konfiguraci, drží 7 dní |
 | [new-acc.sh](scripts/new-acc.sh) | založí nový web naráz: uživatele, složky, práva, SFTP, databázi, Node.js, autostart |
 | [delete-acc.sh](scripts/delete-acc.sh) | a zase to celé smaže |
 | [update-server.sh](scripts/update-server.sh) | záloha → aktualizace → úklid → kontrola |
@@ -86,6 +88,9 @@ Upřímně, z tohohle jsem se naučil nejvíc. Pár příkladů:
 | Unikl mi token bota | zkopíroval jsem kus konfigurace bez kontroly | token hned vyměněn, a vznikly skripty na čištění konfigurace |
 | Síť byla 10× pomalejší, než měla | poškozený kabel | kontrolní skript teď ukazuje rychlost linky |
 | 400+ pokusů o přihlášení denně a nikdo zablokovaný | roboti byli pomalí a střídali IP adresy | mnohem přísnější fail2ban |
+| Jeden log narostl na **6,9 GB** | ten nekonečný restart zapisoval do logu starého názvu aplikace a nikdo ho nemazal | smazán, `pm2-logrotate` na všech účtech |
+| Můj web mohl spustit skript **jako root** | pravidlo v sudo povolovalo skript, který spouštěl program, jejž mohl herní uživatel podstrčit | pravidlo zúžené na jeden bezpečný skript; našel jsem to při auditu |
+| Úklid zbytků desktopu by vzal i **síť** | NetworkManager závisí na knihovně pro Bluetooth, která byla v seznamu | vždycky nejdřív nanečisto, simulace to zachytila |
 
 Všechny detaily: [docs/incidents.md](docs/incidents.md)
 

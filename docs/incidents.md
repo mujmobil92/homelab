@@ -70,3 +70,41 @@ Format: symptom → diagnosis → root cause → fix → prevention.
 - **Observation:** magic packet script works in the LAN but not over VPN.
 - **Cause:** router does not forward broadcasts from VPN clients into the LAN.
 - **Fix:** use the router's built-in WoL tool through the VPN; WoL setting persisted with `nmcli`.
+
+## 13. A 6.9 GB log file nobody noticed
+- **Found by:** full audit (`audit-server.sh`) – one home directory used 9.2 GB.
+- **Diagnosis:** `du -ah ~/.pm2 | sort -h` → a single `<old-app-name>-error.log` of 6.9 GB.
+- **Root cause:** the crash loop from #2 wrote to a log under the app's *old* pm2 name. `pm2 flush` only clears logs of current apps, and nothing rotated logs.
+- **Fix:** checked the current log paths (`pm2 describe`), truncated and deleted the orphaned file.
+- **Prevention:** `pm2-logrotate` on every pm2 account (10 MB × 5 files).
+
+## 14. The website could run a script as root
+- **Found by:** reviewing `/etc/sudoers.d` during the audit.
+- **Situation:** the web user could start game servers via two root-owned wrapper scripts – fine – but a third rule also allowed a helper script **as root** that ran `pm2` with `PATH` pointing to a folder owned by the game user.
+- **Risk:** whoever controls the game account (e.g. through a game mod) could place a fake `pm2` there and get root.
+- **Fix:** removed the rule (the web only needs the wrapper, which already drops to the game user). Checked with `visudo -cf` before installing, `sudo -l -U <user>` after, then tested start/stop from the web.
+- **Lesson:** a sudo rule is only as safe as everything the allowed script executes.
+
+## 15. Game server started at every boot
+- **Symptom:** Project Zomboid (several GB of RAM) was running after each reboot although players start it from the web.
+- **Root cause:** `pm2 resurrect` starts **every** process in the saved list, including ones that were stopped when saved.
+- **Fix:** moved the app definition to a config file ([example](../configs/pm2/pz-server.config.example.js)), removed it from the saved list (`pm2 delete` + `pm2 save --force`). The start wrapper runs `pm2 start <config>`, so the web works exactly as before. The empty pm2 daemon still starts at boot, so the game runs in its own systemd cgroup and not inside the web app's.
+- **Prevention:** never `pm2 save` on the game account while the game is running.
+
+## 16. Terraria server quit right after start
+- **Symptom:** started from the web, the log ended with `Server started … exit … Saving before exit`.
+- **Root cause:** the dedicated server reads commands from stdin; started without a terminal it received end-of-file and treated it as `exit`. (The UPnP warning in the same log was a red herring – ports are forwarded manually.)
+- **Fix:** the server runs inside a detached `tmux` session; the web can still send console commands through the tmux socket.
+
+## 17. App listening on all interfaces
+- **Found by:** `ss -tlnp` – one app on `*:3000`, the others on `127.0.0.1`.
+- **Impact:** none in practice (ufw blocked it), but a single disabled firewall would have exposed the app directly, without TLS.
+- **Fix:** `listen(port, process.env.HOST || "127.0.0.1")` – one line in the app; Caddy is the only public entry again.
+
+## 18. Second desktop cleanup – the dry run saved the network
+- **Goal:** remove ~360 remaining desktop packages (GTK, WebKit, PipeWire, GNOME apps, input methods, codecs).
+- **Approach:** a script that simulates `apt-get -s purge --autoremove` for each candidate and refuses ones that would take away manually installed or critical packages.
+- **What it caught:** removing everything at once would have removed `ffmpeg` (needed by app2) and `ubuntu-server`; three candidates were kept for that.
+- **What it missed:** `network-manager` was still on the final list – NetworkManager depends on `libbluetooth3`. Found by reading the list before confirming; a loop testing each candidate for that one package named the culprit.
+- **Result:** ~300 packages and ~600 MB removed in total, network, Wake-on-LAN and all services verified afterwards.
+- **Lesson:** automate the checks, but still read the list – a server without NetworkManager is only reachable with a monitor.

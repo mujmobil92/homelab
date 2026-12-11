@@ -10,7 +10,7 @@ Defense in depth: each layer assumes the one before it may fail.
 | `ubuntu` | legacy install account | no | LAN only, no SFTP |
 | `app1..3` | run one web app each (pm2) | no | SSH key; terminal only, SFTP blocked |
 | `app1..3-sftp` | upload files to one app | no | SFTP only, chroot, password allowed |
-| `pzserver` | game server | no | – |
+| `pzserver`, `terraria` | game servers | no | no SSH (not in `AllowUsers`) |
 | `root` | – | – | locked, SSH login disabled |
 
 - App files: `/var/www/<app>` owned by the app user, mode `750`, setgid + default ACL so the SFTP user (same group) can edit files and new files stay group-writable.
@@ -36,7 +36,7 @@ Defense in depth: each layer assumes the one before it may fail.
 ## 4. Firewall – ufw ([configs/ufw](../configs/ufw))
 
 - Default: deny incoming, allow outgoing.
-- Inbound allowed: SSH, 80, 443, game UDP ports, 3100 from LAN only.
+- Inbound allowed: SSH, 80, 443, Project Zomboid (UDP 16261–16262), Terraria (TCP 7777). Nothing else.
 - Outbound to the home LAN denied (except DNS/DHCP to the router) → limits lateral movement.
 
 ## 5. Web layer
@@ -55,9 +55,26 @@ Defense in depth: each layer assumes the one before it may fail.
 ## 7. System
 
 - Unattended security upgrades enabled; manual routine in `update-server.sh`.
-- Removed: desktop, CUPS, Bluetooth, Avahi (mDNS), ModemManager, unused nginx and ngrok.
+- Removed: desktop and ~300 leftover desktop packages (GTK, WebKit, PipeWire, GNOME apps, wsdd), CUPS, Bluetooth, Avahi (mDNS), ModemManager, unused nginx and ngrok, VMware guest tools, cloud-init, Tailscale repo; multipath/iSCSI disabled.
 - Health check script verifies all of the above.
 
-## 8. Secret handling (lesson from an incident)
+## 8. Game servers controlled from the web
+
+App2 can start the game servers from its admin page. The web user never gets a shell as the game users; it may run exactly two root-owned wrappers, which switch to the game user and take no arguments ([example](../configs/sudoers/game-control.example)):
+
+```
+app2 ALL=(root) NOPASSWD: /usr/local/bin/pz-start.sh
+app2 ALL=(root) NOPASSWD: /usr/local/bin/terraria-start.sh
+```
+
+The December audit found a third allowed script that ran `pm2` from a folder the game user can write to – as root. Anyone controlling the game account could have planted a fake `pm2`. The rule was removed; the wrapper calls it as the game user instead.
+
+## 9. Periodic review
+
+- `sudo audit-server` writes a read-only inventory (users, SSH keys with fingerprints, sudoers, ports, ufw, pm2, services, timers, cron, databases, SFTP mounts, disk usage).
+- Review checklist: every key belongs to a device I still use, every open port has an owner, every pm2 app and database belongs to a living service.
+- December 2026: removed a retired laptop's SSH key, decommissioned the CMS test instance (user, SFTP jail, DB, ufw rule), closed an unused port, removed an orphaned pm2 app running under the admin account.
+
+## 10. Secret handling (lesson from an incident)
 
 A bot token was once pasted from a config file into a chat. It was rotated immediately. Since then configs are exported only through `collect-configs.sh` (automatic redaction) and checked with `check-secrets.sh` before any commit.

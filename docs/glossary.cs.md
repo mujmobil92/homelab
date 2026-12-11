@@ -23,3 +23,7 @@ Jedna věta = co to je. Druhá = proč to mám já.
 | **VPN** | Šifrovaný tunel, přes který jsem „jako doma“. | Správa routeru a probuzení serveru zvenku. |
 | **Wake-on-LAN** | Speciální síťový paket zapne vypnutý počítač. | Server zapínám přes router. |
 | **Zálohy s rotací** | Pravidelné kopie, staré se automaticky mažou. | 7 dní zpětně, každá DB zvlášť. |
+| **sudoers** | Pravidla, kdo smí co spustit s cizími právy (třeba jako root). | Web smí spustit jen dva bezpečné skripty na zapnutí her. |
+| **Rotace logů** | Logy se po dosažení velikosti rozdělí a staré se mažou. | Jeden zapomenutý log měl 6,9 GB, teď to hlídá `pm2-logrotate`. |
+| **Suchý běh (dry run)** | Příkaz jen ukáže, co by udělal, ale nic nezmění (`apt -s`). | Odhalil, že by úklid odinstaloval i síť. |
+| **Bind adresa** | Na které síťové adrese aplikace poslouchá (`127.0.0.1` = jen uvnitř serveru). | Aplikace poslouchají jen lokálně, ven vede jen Caddy. |

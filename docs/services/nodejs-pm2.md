@@ -7,7 +7,6 @@
 | app1 | `app1` | `/var/www/app1` | 3000 |
 | app2 | `app2` | `/var/www/app2` | 3001 |
 | app3 | `app3` | `/var/www/app3` | 3002 |
-| internal | (own user) | `/var/www/...` | 3100, LAN only |
 
 **Everyday commands** (from `admin`)
 ```bash
@@ -27,5 +26,9 @@ pm2 restart all --update-env && pm2 save
 ```
 
 **Provisioning:** `sudo new-acc <user> [folder]` creates everything; `sudo delete-acc <user>` removes it.
+
+**Logs:** `pm2-logrotate` is installed on every account (`max_size 10M`, `retain 5`). Before that, an old log file had silently grown to 6.9 GB.
+
+**Bind address:** every app listens on `127.0.0.1` only; Caddy is the only public entry.
 
 **pm2 config:** [ecosystem.config.example.js](../../configs/pm2/ecosystem.config.example.js) – `max_restarts` prevents endless crash loops.

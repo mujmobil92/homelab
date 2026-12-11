@@ -6,7 +6,7 @@
                  Internet
                     │  static public IPv4 (203.0.113.10)
           ┌─────────┴─────────┐
-          │ ASUS DSL-AC55U    │  NAT, port forwarding, OpenVPN server,
+          │ DSL router    │  NAT, port forwarding, OpenVPN server,
           │ 192.168.1.1       │  Wake-on-LAN tool, DHCP
           └─────────┬─────────┘
                     │ 192.168.1.0/24
@@ -27,6 +27,7 @@ The Mermaid version (rendered by GitHub) is in [README.md](../README.md) and [di
 | 443 | TCP | 192.168.1.7:443 | Caddy (HTTPS) |
 | 2222 | TCP | 192.168.1.7:22 | SSH / SFTP |
 | 16261–16262 | UDP | 192.168.1.7 | Project Zomboid |
+| 7777 | TCP | 192.168.1.7 | Terraria |
 | VPN port | UDP | router itself | OpenVPN (LAN access only, not full tunnel) |
 
 Router remote administration from WAN must stay disabled (verify after every firmware update).
@@ -37,11 +38,15 @@ Router remote administration from WAN must stay disabled (verify after every fir
 |---|---|---|---|
 | 22 | all | sshd | internet via 2222, LAN |
 | 80/443 | all | Caddy | internet |
-| 3000–3002 | all (blocked by ufw) | Node.js apps | localhost only (via Caddy) |
-| 3100 | 192.168.1.7 | internal Node.js app | LAN only (ufw rule) |
+| 2019 | 127.0.0.1 | Caddy admin API | localhost only |
+| 3000–3002 | 127.0.0.1 | Node.js apps | localhost only (via Caddy) |
 | 5432 | 127.0.0.1 | PostgreSQL | localhost only |
-| 16261 UDP | all | Project Zomboid | internet |
+| 11434 | 127.0.0.1 | Ollama (local AI model) | localhost only |
+| 16261–16262 UDP | all | Project Zomboid (only while running) | internet |
+| 7777 TCP | all | Terraria (only while running) | internet |
 | 27015 TCP | all (blocked by ufw) | game query/RCON | not exposed |
+
+Every app binds to `127.0.0.1` explicitly, so it stays private even if the firewall were ever disabled (app1 used to listen on all interfaces and was protected by ufw alone – fixed during the December audit).
 
 ## DNS
 

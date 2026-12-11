@@ -1,7 +1,11 @@
 # Roadmap
 
 - [ ] Replace damaged Ethernet cable (1 Gb/s)
-- [ ] Add Project Zomboid world to backups
+- [x] Add game worlds (Project Zomboid, Terraria) to backups
+- [x] Full audit and cleanup (December 2026) – see [incidents](incidents.md) #13–#18
+- [x] Log rotation for all pm2 accounts
+- [x] Game servers start on demand only, not at boot
+- [ ] Regular restore test (monthly)
 - [ ] Off-site backup copy (encrypted)
 - [ ] External uptime monitoring with alerts
 - [ ] Metrics dashboard (CPU, RAM, disk, services)

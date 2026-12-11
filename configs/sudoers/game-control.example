@@ -1,0 +1,8 @@
+# /etc/sudoers.d/<app>-games   (mode 0440, check with: visudo -cf <file>)
+# The web user may run ONLY these root-owned wrappers. They take no arguments
+# and immediately switch to the game user, e.g.:
+#   pz-start.sh:        exec sudo -n -u pzserver -H /usr/local/bin/pz-run.sh
+#   terraria-start.sh:  exec sudo -u terraria /var/games/terraria/start-server.sh
+# Never allow a script that, as root, runs anything the game user can modify.
+app2 ALL=(root) NOPASSWD: /usr/local/bin/pz-start.sh
+app2 ALL=(root) NOPASSWD: /usr/local/bin/terraria-start.sh

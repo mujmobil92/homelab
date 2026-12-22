@@ -1,0 +1,13 @@
+# sanitize.map - real value  ->  placeholder   (one pair per line, separated by TAB or " -> ")
+# Copy to sanitize.map and fill in YOUR real values. sanitize.map is in .gitignore,
+# it must NEVER be committed (it contains the real values).
+#
+# public IPv4 of the home connection
+90.0.0.1 -> 203.0.113.10
+# MAC address of the server NIC
+aa:bb:cc:dd:ee:ff -> 00:00:5e:00:53:01
+# your real domains (longest first!)
+www.sub.realdomain.eu -> www.app1.example.com
+realdomain.eu -> example.com
+# real account / project names you do not want to show
+realname -> app1

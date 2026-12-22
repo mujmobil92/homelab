@@ -1,0 +1,6 @@
+[Unit]
+Description=Server backup (databases, web apps, configuration)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/backup-server

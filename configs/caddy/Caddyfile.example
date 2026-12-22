@@ -1,0 +1,61 @@
+# Caddy reverse proxy - automatic HTTPS (Let's Encrypt) for every site.
+# Real domains replaced with example.com. Apps listen only on 127.0.0.1.
+# Access logs: JSON, root-only (0600), rotated, and with secrets stripped
+# (tokens/passwords in the query string, cookies, Authorization headers).
+
+(access_log) {
+	log {
+		output file /var/log/caddy/{args[0]}-access.log {
+			mode 0600
+			roll_size 50MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					delete sid
+					delete token
+					delete access_token
+					delete refresh_token
+					delete password
+					delete code
+					delete api_key
+				}
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}
+
+# bare domain -> www, one block for both names
+www.app2.example.com, app2.example.com {
+	@bare host app2.example.com
+	redir @bare https://www.app2.example.com{uri} permanent
+	encode zstd gzip
+	reverse_proxy localhost:4002
+	import access_log app2
+}
+
+www.example.com, example.com {
+	@bare host example.com
+	redir @bare https://www.example.com{uri} permanent
+	encode zstd gzip
+	reverse_proxy localhost:4003
+	import access_log app3
+}
+
+www.new.example.net, new.example.net {
+	encode zstd gzip
+	reverse_proxy localhost:4001
+	import access_log app1
+}
+
+www.app4.example.com, app4.example.com {
+	encode zstd gzip
+	reverse_proxy localhost:4004
+	import access_log app4
+}

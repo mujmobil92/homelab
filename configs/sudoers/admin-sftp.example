@@ -1,0 +1,6 @@
+# /etc/sudoers.d/admin-sftp   (mode 0440, check with: visudo -cf <file>)
+# Lets the admin account open an SFTP session with root rights (WinSCP:
+# Advanced > Environment > SFTP > SFTP server = "sudo /usr/lib/openssh/sftp-server").
+# Only this one binary, nothing else, runs without a password.
+# The admin login itself still needs an SSH key AND the password.
+opsuser ALL=(root) NOPASSWD: /usr/lib/openssh/sftp-server

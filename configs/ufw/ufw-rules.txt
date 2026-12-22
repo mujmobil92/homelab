@@ -1,0 +1,15 @@
+# Output of: sudo ufw status numbered  (sanitized)
+# Default: deny incoming, allow outgoing, deny routed
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] OpenSSH                    ALLOW IN    Anywhere
+[ 2] 80/tcp                     ALLOW IN    Anywhere
+[ 3] 443/tcp                    ALLOW IN    Anywhere
+[ 4] 10.10.0.1 53/udp         ALLOW OUT   Anywhere     (out) # DNS router
+[ 5] 10.10.0.1 53/tcp         ALLOW OUT   Anywhere     (out) # DNS router
+[ 6] 10.10.0.1 67/udp         ALLOW OUT   Anywhere     (out) # DHCP router
+[ 7] 10.10.0.0/24             DENY OUT    Anywhere     (out) # server must not reach home LAN
+[ 8] 3478/tcp,udp               ALLOW IN    Anywhere     # coturn (TURN for voice/video calls in app2)
+[ 9] 4xxxx:4xxxx/udp           ALLOW IN    Anywhere     # coturn relay range (~200 ports)
+# (+ the same inbound rules for IPv6)

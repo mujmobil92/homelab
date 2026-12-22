@@ -1,0 +1,38 @@
+# ---- secrets: never commit ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.ovpn
+id_*
+!id_*.pub.example
+known_hosts
+authorized_keys
+scripts/sanitize.map
+
+# ---- raw (unsanitized) exports and backups ----
+raw/
+*.raw
+*.bak
+*.dump
+*.sql
+*.sql.gz
+*.tar.gz
+backups/
+
+# ---- logs and runtime ----
+*.log
+logs/
+node_modules/
+.pm2/
+
+# ---- editors / OS ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

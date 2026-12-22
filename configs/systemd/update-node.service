@@ -1,0 +1,9 @@
+[Unit]
+Description=Central update of Node.js, npm and pm2
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/update-node
+TimeoutStartSec=30min

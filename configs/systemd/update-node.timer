@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly update of Node.js, npm and pm2
+
+[Timer]
+OnCalendar=Sun *-*-* 05:00:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target
